@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./static/user_images:/app/static/user_images
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - HUOSHAN_API_KEY=${HUOSHAN_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+
+
+  worker:
+    build: .
+    command: rq worker image --url redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./static/user_images:/app/static/user_images
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - HUOSHAN_API_KEY=${HUOSHAN_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+
+
+  redis:
+    image: "redis:alpine"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

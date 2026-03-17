@@ -1,0 +1,49 @@
+# Python 相关
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env/
+.env
+.venv
+venv/
+*.env
+
+# 日志
+logs/
+*.log
+
+# 数据库
+*.db
+*.sqlite3
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+*.dockerignore
+
+# 项目生成的图片/临时文件
+static/user_images/
+
+*.jpg
+*.jpeg
+*.png
+*.webp
+temp/
+tmp/
+Test.py
+

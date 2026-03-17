@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>图像生成体验页</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-stretch justify-center">
+  <div class="w-full max-w-5xl mx-auto flex flex-col md:flex-row gap-6 p-4 md:p-8">
+    <div class="md:w-1/2 flex flex-col">
+      <header class="flex items-center gap-2 mb-4">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500 text-sm font-semibold">AI</span>
+        <div>
+          <h1 class="text-lg font-semibold">图像生成助手</h1>
+          <p class="text-xs text-slate-400">输入提示词，可选上传图片，生成专属图像</p>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="mb-3 space-y-1">
+            {% for message in messages %}
+              <div class="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-100">
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form
+        class="flex flex-col gap-3 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 shadow-[0_0_40px_rgba(15,23,42,0.9)]"
+        action="{{ url_for('query') }}"
+        method="post"
+        enctype="multipart/form-data"
+      >
+        <label class="text-xs font-medium text-slate-300">
+          提示词
+          <textarea
+            name="prompt"
+            rows="4"
+            placeholder="例如：一只在霓虹城市里弹吉他的猫，赛博朋克风格，高清细节。"
+            class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/60 resize-none"
+          ></textarea>
+        </label>
+
+        <label class="text-xs font-medium text-slate-300">
+          选择模型 / 平台
+          <select
+            name="model"
+            id="model-select"
+            class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/60"
+          >
+            <option value="huoshan" selected>Seedream 4.5</option>
+            <option value="openai">OpenAI DALL·E 3（仅文生图）</option>
+            <!-- 以后接入其他平台时，在这里增加 option，例如：
+            <option value="ali">阿里生图</option>
+            <option value="tencent">腾讯生图</option>
+            -->
+          </select>
+        </label>
+
+        <label class="flex flex-col text-xs font-medium text-slate-300">
+          参考图片（可选）
+          <span class="mt-1 flex items-center justify-between rounded-xl border border-dashed border-slate-700 bg-slate-950/40 px-3 py-2">
+            <input
+              type="file"
+              name="image"
+              id="image-upload"
+              accept="image/*"
+              class="w-full text-[11px] text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-500/90 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white hover:file:bg-indigo-400"
+            />
+          </span>
+          <span id="image-upload-hint" class="mt-1 text-[11px] text-slate-500">
+            不上传图片时，将自动使用你上一次上传/生成的图片作为参考（如果存在）。
+          </span>
+        </label>
+
+        <button
+          type="submit"
+          class="mt-1 inline-flex items-center justify-center rounded-xl bg-indigo-500/90 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400 transition shadow-lg shadow-indigo-500/40"
+        >
+          生成图片
+        </button>
+      </form>
+
+      <p class="mt-4 text-[11px] text-slate-500">
+        每个浏览器会话只保留一张最近的图片，既可以区分不同用户，又方便后续「以图生图」继续创作。
+      </p>
+    </div>
+
+    <div class="md:w-1/2 flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm font-semibold text-slate-100">生成结果</h2>
+        <span class="text-[11px] text-slate-500">
+          会自动展示最近一次生成或上传的图片
+        </span>
+      </div>
+
+      <div class="relative flex-1 min-h-[260px] rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900/90 via-slate-950 to-slate-900/90 overflow-hidden">
+        {% if task_id %}
+          <div id="task-status" data-task-id="{{ task_id }}" class="absolute inset-x-0 top-0 z-10 px-3 py-2 text-[11px] text-slate-200 bg-slate-950/70 border-b border-slate-800">
+            任务已提交，正在生成中…（task_id: {{ task_id }}）
+          </div>
+        {% endif %}
+        {% if generated_image_url %}
+          <img
+            id="result-image"
+            src="{{ generated_image_url }}"
+            alt="生成结果"
+            class="h-full w-full object-contain bg-slate-950"
+          />
+        {% else %}
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+            <div class="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-slate-700 bg-slate-900/70">
+              <span class="text-xs text-slate-400">AI</span>
+            </div>
+            <p class="text-sm font-medium text-slate-200 mb-1">
+              还没有生成图片
+            </p>
+            <p class="text-xs text-slate-500">
+              在左侧输入你的创意提示词，或者上传一张参考图，点击「生成图片」开始体验。
+            </p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</body>
+<script>
+  (function () {
+    const modelSelect = document.getElementById('model-select');
+    const imageUpload = document.getElementById('image-upload');
+    const hint = document.getElementById('image-upload-hint');
+    if (!modelSelect || !imageUpload || !hint) return;
+
+    const defaultHint = hint.textContent || '';
+
+    function sync() {
+      const model = (modelSelect.value || '').toLowerCase();
+      const isDalle3 = model === 'openai';
+
+      imageUpload.disabled = isDalle3;
+      imageUpload.classList.toggle('opacity-50', isDalle3);
+      imageUpload.classList.toggle('cursor-not-allowed', isDalle3);
+
+      if (isDalle3) {
+        imageUpload.value = '';
+        hint.textContent = 'DALL·E 3 仅支持文生图，已禁用上传参考图。';
+      } else {
+        hint.textContent = defaultHint;
+      }
+    }
+
+    modelSelect.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+<script>
+  (function () {
+    const statusEl = document.getElementById('task-status');
+    if (!statusEl) return;
+    const taskId = statusEl.dataset.taskId;
+    if (!taskId) return;
+
+    const img = document.getElementById('result-image');
+
+    async function poll() {
+      try {
+        const res = await fetch(`/tasks/${encodeURIComponent(taskId)}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data.status === 'finished' && data.image_url) {
+          statusEl.textContent = '生成完成';
+          const url = data.image_url + (data.image_url.includes('?') ? '&' : '?') + 't=' + Date.now();
+          if (img) {
+            img.src = url;
+          } else {
+            window.location.reload();
+          }
+          return;
+        }
+        if (data.status === 'failed' || data.status === 'not_found') {
+          statusEl.textContent = '生成失败：' + (data.error || 'unknown');
+          return;
+        }
+      } catch (e) {
+        statusEl.textContent = '网络错误，重试中…';
+      }
+      setTimeout(poll, 1500);
+    }
+
+    poll();
+  })();
+</script>
+</html>
+
