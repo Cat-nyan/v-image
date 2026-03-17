@@ -1,5 +1,5 @@
-from abc import ABC, abstractmethod  # 导入ABC和抽象方法装饰器
-from typing import Optional  # 补充类型注解（替代 str | None 的写法，更兼容）
+from abc import ABC, abstractmethod  
+from typing import Optional 
 
 class ImageProvider(ABC):  # 继承ABC，标记为抽象基类
     @abstractmethod  # 装饰为抽象方法
